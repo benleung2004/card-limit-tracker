@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card Limit Tracker</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f7;
+      padding-bottom: 70px;
+      color: #1d1d1f;
+    }
+
+    .header {
+      background: #fff;
+      padding: 16px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .tab-content {
+      padding: 20px;
+      min-height: calc(100vh - 140px);
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Card Styles */
+    .card-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-name {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .card-details {
+      font-size: 14px;
+      color: #666;
+      line-height: 1.6;
+    }
+
+    .card-icon {
+      flex-shrink: 0;
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #e5e5ea;
+    }
+
+    .card-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card-icon-placeholder {
+      font-size: 24px;
+      font-weight: 600;
+      color: #fff;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn {
+      background: #007aff;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 44px;
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    .btn:active {
+      opacity: 0.7;
+    }
+
+    .btn-secondary {
+      background: #f5f5f7;
+      color: #007aff;
+    }
+
+    .btn-danger {
+      background: #ff3b30;
+    }
+
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 14px;
+      min-height: 36px;
+      width: auto;
+      display: inline-block;
+      margin-top: 0;
+      margin-left: 8px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .card-actions button {
+      flex: 1;
+      margin-top: 0;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 500px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: #1d1d1f;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d1d1d6;
+      border-radius: 8px;
+      font-size: 16px;
+      min-height: 44px;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 100px;
+      font-family: inherit;
+    }
+
+    .icon-preview {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-preview img {
+      width: 60px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 2px solid #e5e5ea;
+    }
+
+    /* Promotion Card */
+    .promo-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .promo-card:active {
+      opacity: 0.7;
+    }
+
+    .promo-card-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .promo-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .promo-preview {
+      font-size: 14px;
+      color: #666;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .promo-days-left {
+      flex-shrink: 0;
+      text-align: center;
+      min-width: 60px;
+    }
+
+    .promo-days-number {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .promo-days-label {
+      font-size: 11px;
+      color: #666;
+      text-transform: uppercase;
+    }
+
+    .promo-days-left.expired .promo-days-number {
+      color: #ff3b30;
+    }
+
+    .promo-days-left.warning .promo-days-number {
+      color: #ff9500;
+    }
+
+    .promo-days-left.active .promo-days-number {
+      color: #34c759;
+    }
+
+    .promo-delete {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #ff3b30;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .promo-card.show-delete .promo-delete {
+      display: flex;
+    }
+
+    .promo-link-btn {
+      background: #34c759;
+      margin-top: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #666;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e5e5ea;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0;
+      z-index: 100;
+    }
+
+    .nav-item {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      cursor: pointer;
+      color: #8e8e93;
+      font-size: 12px;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-item.active {
+      color: #007aff;
+    }
+
+    .nav-icon {
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: #e5e5ea;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #34c759;
+      transition: width 0.3s;
+    }
+
+    .progress-fill.warning {
+      background: #ff9500;
+    }
+
+    .progress-fill.danger {
+      background: #ff3b30;
+    }
+
+    .record-group {
+      margin-bottom: 24px;
+    }
+
+    .record-group-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: #f5f5f7;
+      border-radius: 8px;
+    }
+
+    .transaction-item {
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .transaction-info {
+      flex: 1;
+    }
+
+    .transaction-amount {
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .transaction-date {
+      font-size: 12px;
+      color: #666;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Card Limit Tracker</h1>
+  </div>
+
+  <div class="tab-content">
+    <!-- Credit Card Tab -->
+    <div id="credit-tab" class="tab-pane active">
+      <button type="button" class="btn" onclick="openAddCard()">+ Add Credit Card</button>
+      <div id="cards-list"></div>
+    </div>
+
+    <!-- Record Tab -->
+    <div id="record-tab" class="tab-pane">
+      <div id="records-list"></div>
+    </div>
+
+    <!-- Promotion Tab -->
+    <div id="promotion-tab" class="tab-pane">
+      <button type="button" class="btn" onclick="openAddPromotion()">+ Add Promotion</button>
+      <div id="promotions-list" onclick="if(event.target.closest('.promo-card') || event.target.closest('button')) return; isEditingPromotion = false; renderPromotionTab();"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('credit', event)">
+      <div class="nav-icon">💳</div>
+      <div>Credit Card</div>
+    </div>
+    <div class="nav-item" onclick="switchTab('record', event)">
+      <div class="nav-icon">📊</div>
+      <div>Record</div>
+    </div>
+    <div class="nav-item" onclick="switchTab('promotion', event)">
+      <div class="nav-icon">🎁</div>
+      <div>Promotion</div>
+    </div>
+  </div>
+
+  <!-- Card Modal -->
+  <div id="card-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title" id="card-modal-title">Add Credit Card</div>
+      <div class="form-group">
+        <label>Card Name</label>
+        <input type="text" id="card-name" placeholder="e.g., ABC Visa">
+      </div>
+      <div class="form-group">
+        <label>Credit Limit</label>
+        <input type="number" id="card-limit" placeholder="10000">
+      </div>
+      <div class="form-group">
+        <label>Reset Type</label>
+        <select id="card-reset-type" onchange="toggleResetDayField()">
+          <option value="monthly">Monthly</option>
+          <option value="seasonal">Seasonal (every 3 months)</option>
+        </select>
+      </div>
+      <div class="form-group" id="reset-day-group">
+        <label>Reset Day</label>
+        <input type="number" id="card-reset-day" min="1" max="31" placeholder="5">
+      </div>
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" id="card-start-date">
+      </div>
+      <div class="form-group">
+        <label>Upload Icon (Optional)</label>
+        <input type="file" id="card-icon-input" accept="image/*" onchange="handleIconUploadForCard(event)">
+        <div id="icon-preview-container"></div>
+      </div>
+      <button type="button" class="btn" onclick="saveCard()">Save Card</button>
+      <button type="button" class="btn btn-secondary" onclick="closeCardModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Spend Modal -->
+  <div id="spend-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title">Add Spend Record</div>
+      <div class="form-group">
+        <label>Amount</label>
+        <input type="number" id="spend-amount" placeholder="100">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="spend-date">
+      </div>
+      <div class="form-group">
+        <label>Description (Optional)</label>
+        <input type="text" id="spend-description" placeholder="e.g., Grocery shopping">
+      </div>
+      <button type="button" class="btn" onclick="saveSpend()">Save Spend</button>
+      <button type="button" class="btn btn-secondary" onclick="closeSpendModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Promotion Modal -->
+  <div id="promotion-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title" id="promo-modal-title">Add Promotion</div>
+      <div class="form-group">
+        <label>Title *</label>
+        <input type="text" id="promo-title" placeholder="e.g., ABC Card Dining 5% Cashback" oninput="handlePromotionInput()">
+      </div>
+      <div class="form-group">
+        <label>Details</label>
+        <textarea id="promo-details" placeholder="Enter promotion details..." oninput="handlePromotionInput()"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Link (Optional)</label>
+        <input type="text" id="promo-link" placeholder="https://bank-example.com/promo-page" oninput="handlePromotionInput()">
+      </div>
+      <div class="form-group">
+        <label>Expire Date *</label>
+        <input type="date" id="promo-expire-date" oninput="handlePromotionInput()">
+      </div>
+      <button type="button" class="btn" onclick="savePromotion()">Save Promotion</button>
+      <button type="button" class="btn btn-secondary" onclick="closePromotionModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Promotion Details Modal -->
+  <div id="promotion-details-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-title" id="promo-detail-title"></div>
+      <div id="promo-detail-content" style="margin-bottom: 16px; white-space: pre-wrap; line-height: 1.6;"></div>
+      <div id="promo-detail-link-container"></div>
+      <button type="button" class="btn btn-secondary" onclick="closePromotionDetailsModal()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // In-memory data storage
+    let cards = [];
+    let transactions = [];
+    let promotions = [];
+    
+    // Current editing state
+    let currentEditingCardId = null;
+    let currentSpendCardId = null;
+    let currentCardIconDataUrl = null;
+    let isEditingPromotion = false;
+
+    // Initialize app
+    function init() {
+      loadDataFromStorage();
+      renderCreditTab();
+      renderRecordTab();
+      renderPromotionTab();
+      
+      // Set default date to today
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('card-start-date').value = today;
+      document.getElementById('spend-date').value = today;
+    }
+
+    // Tab switching
+    function switchTab(tabName, evt) {
+      // Update tab panes
+      document.querySelectorAll('.tab-pane').forEach(pane => {
+        pane.classList.remove('active');
+      });
+      document.getElementById(tabName + '-tab').classList.add('active');
+      
+      // Update nav items
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      if (evt && evt.currentTarget) {
+        evt.currentTarget.classList.add('active');
+      }
+      
+      // Re-render active tab
+      if (tabName === 'credit') renderCreditTab();
+      if (tabName === 'record') renderRecordTab();
+      if (tabName === 'promotion') renderPromotionTab();
+    }
+
+    // ===== CARD MANAGEMENT =====
+    
+    function openAddCard() {
+      currentEditingCardId = null;
+      currentCardIconDataUrl = null;
+      document.getElementById('card-modal-title').textContent = 'Add Credit Card';
+      clearCardForm();
+      document.getElementById('card-modal').classList.add('active');
+    }
+
+    function openEditCard(cardId) {
+      const card = cards.find(c => c.id === cardId);
+      if (!card) return;
+      
+      currentEditingCardId = cardId;
+      currentCardIconDataUrl = card.iconDataUrl || null;
+      
+      document.getElementById('card-modal-title').textContent = 'Edit Credit Card';
+      document.getElementById('card-name').value = card.name;
+      document.getElementById('card-limit').value = card.limit;
+      document.getElementById('card-reset-type').value = card.resetType;
+      document.getElementById('card-reset-day').value = card.resetDay || '';
+      document.getElementById('card-start-date').value = card.startDate;
+      
+      toggleResetDayField();
+      updateIconPreview();
+      
+      document.getElementById('card-modal').classList.add('active');
+    }
+
+    function saveCard() {
+      const name = document.getElementById('card-name').value.trim();
+      const limit = parseFloat(document.getElementById('card-limit').value);
+      const resetType = document.getElementById('card-reset-type').value;
+      const resetDay = parseInt(document.getElementById('card-reset-day').value) || null;
+      const startDate = document.getElementById('card-start-date').value;
+      
+      if (!name || !limit || !startDate) {
+        alert('Please fill in all required fields');
+        return;
+      }
+      
+      if (currentEditingCardId) {
+        // Update existing card
+        const card = cards.find(c => c.id === currentEditingCardId);
+        card.name = name;
+        card.limit = limit;
+        card.resetType = resetType;
+        card.resetDay = resetDay;
+        card.startDate = startDate;
+        card.iconDataUrl = currentCardIconDataUrl;
+      } else {
+        // Add new card
+        const newCard = {
+          id: 'card-' + Date.now(),
+          name,
+          limit,
+          resetType,
+          resetDay,
+          resetBaseDate: null,
+          startDate,
+          iconDataUrl: currentCardIconDataUrl
+        };
+        cards.push(newCard);
+      }
+      
+      saveDataToStorage();
+      renderCreditTab();
+      closeCardModal();
+    }
+
+    function deleteCard(cardId) {
+      if (!confirm('Delete this card and all its transactions?')) return;
+      
+      cards = cards.filter(c => c.id !== cardId);
+      transactions = transactions.filter(t => t.cardId !== cardId);
+      
+      saveDataToStorage();
+      renderCreditTab();
+      renderRecordTab();
+    }
+
+    function closeCardModal() {
+      document.getElementById('card-modal').classList.remove('active');
+      clearCardForm();
+    }
+
+    function clearCardForm() {
+      document.getElementById('card-name').value = '';
+      document.getElementById('card-limit').value = '';
+      document.getElementById('card-reset-type').value = 'monthly';
+      document.getElementById('card-reset-day').value = '';
+      document.getElementById('card-start-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('card-icon-input').value = '';
+      document.getElementById('icon-preview-container').innerHTML = '';
+      toggleResetDayField();
+    }
+
+    function toggleResetDayField() {
+      const resetType = document.getElementById('card-reset-type').value;
+      const resetDayGroup = document.getElementById('reset-day-group');
+      resetDayGroup.style.display = resetType === 'monthly' ? 'block' : 'none';
+    }
+
+    // Handle icon upload for card
+    function handleIconUploadForCard(event) {
+      const file = event.target.files[0];
+      if (!file) {
+        currentCardIconDataUrl = null;
+        updateIconPreview();
+        return;
+      }
+      
+      // Check file size (limit to 2MB for performance)
+      if (file.size > 2 * 1024 * 1024) {
+        alert('Image size should be less than 2MB');
+        event.target.value = '';
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        currentCardIconDataUrl = e.target.result;
+        updateIconPreview();
+      };
+      reader.onerror = function() {
+        alert('Failed to read image file');
+        currentCardIconDataUrl = null;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateIconPreview() {
+      const container = document.getElementById('icon-preview-container');
+      if (currentCardIconDataUrl) {
+        container.innerHTML = `
+          <div class="icon-preview">
+            <img src="${currentCardIconDataUrl}" alt="Icon preview">
+            <button type="button" class="btn btn-small btn-danger" onclick="removeCardIcon()">Remove Icon</button>
+          </div>
+        `;
+      } else {
+        container.innerHTML = '';
+      }
+    }
+
+    function removeCardIcon() {
+      currentCardIconDataUrl = null;
+      document.getElementById('card-icon-input').value = '';
+      updateIconPreview();
+    }
+
+    function renderCreditTab() {
+      const container = document.getElementById('cards-list');
+      
+      if (cards.length === 0) {
+        container.innerHTML = '<div class="empty-state">No credit cards yet. Add one to get started!</div>';
+        return;
+      }
+      
+      container.innerHTML = cards.map(card => {
+        const stats = calculateCardStats(card);
+        const percentage = (stats.spent / card.limit) * 100;
+        let progressClass = '';
+        if (percentage >= 90) progressClass = 'danger';
+        else if (percentage >= 70) progressClass = 'warning';
+        
+        // Generate icon HTML
+        let iconHtml;
+        if (card.iconDataUrl) {
+          iconHtml = `<img src="${card.iconDataUrl}" alt="${card.name}">`;
+        } else {
+          const firstLetter = card.name.charAt(0).toUpperCase();
+          const bgColor = getColorForCard(card.id);
+          iconHtml = `<div class="card-icon-placeholder" style="background: ${bgColor}">${firstLetter}</div>`;
+        }
+        
+        return `
+          <div class="card-box">
+            <div class="card-info">
+              <div class="card-name">${card.name}</div>
+              <div class="card-details">
+                Limit: $${card.limit.toFixed(2)}<br>
+                Spent: $${stats.spent.toFixed(2)}<br>
+                Remaining: $${stats.remaining.toFixed(2)}<br>
+                Period: ${formatPeriod(stats.periodStart, stats.periodEnd)}
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill ${progressClass}" style="width: ${Math.min(percentage, 100)}%"></div>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="btn btn-secondary" onclick="openSpendModal('${card.id}')">+ Spend</button>
+                <button type="button" class="btn btn-secondary" onclick="openEditCard('${card.id}')">Edit</button>
+                <button type="button" class="btn btn-danger" onclick="deleteCard('${card.id}')">Delete</button>
+              </div>
+            </div>
+            <div class="card-icon">
+              ${iconHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getColorForCard(cardId) {
+      const colors = ['#007aff', '#34c759', '#ff9500', '#ff3b30', '#5856d6', '#af52de'];
+      const hash = cardId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+      return colors[hash % colors.length];
+    }
+
+    // ===== SPEND MANAGEMENT =====
+    
+    function openSpendModal(cardId) {
+      currentSpendCardId = cardId;
+      document.getElementById('spend-amount').value = '';
+      document.getElementById('spend-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('spend-description').value = '';
+      document.getElementById('spend-modal').classList.add('active');
+    }
+
+    function saveSpend() {
+      const amount = parseFloat(document.getElementById('spend-amount').value);
+      const date = document.getElementById('spend-date').value;
+      const description = document.getElementById('spend-description').value.trim();
+      
+      if (!amount || !date) {
+        alert('Please enter amount and date');
+        return;
+      }
+      
+      const transaction = {
+        id: 'txn-' + Date.now(),
+        cardId: currentSpendCardId,
+        amount,
+        date,
+        description: description || 'Purchase',
+        createdAt: new Date().toISOString()
+      };
+      
+      transactions.push(transaction);
+      saveDataToStorage();
+      renderCreditTab();
+      renderRecordTab();
+      closeSpendModal();
+    }
+
+    function closeSpendModal() {
+      document.getElementById('spend-modal').classList.remove('active');
+    }
+
+    // ===== PROMOTION MANAGEMENT =====
+    
+    function openAddPromotion() {
+      isEditingPromotion = false;
+      document.getElementById('promo-modal-title').textContent = 'Add Promotion';
+      document.getElementById('promo-title').value = '';
+      document.getElementById('promo-details').value = '';
+      document.getElementById('promo-link').value = '';
+      document.getElementById('promo-expire-date').value = '';
+      document.getElementById('promotion-modal').classList.add('active');
+    }
+
+    function savePromotion() {
+      const title = document.getElementById('promo-title').value.trim();
+      const details = document.getElementById('promo-details').value.trim();
+      const link = document.getElementById('promo-link').value.trim();
+      const expireDate = document.getElementById('promo-expire-date').value;
+      
+      if (!title) {
+        alert('Please enter a title');
+        return;
+      }
+      
+      if (!expireDate) {
+        alert('Please select an expire date');
+        return;
+      }
+      
+      const promotion = {
+        id: 'promo-' + Date.now(),
+        title,
+        details,
+        link,
+        expireDate,
+        createdAt: new Date().toISOString()
+      };
+      
+      promotions.push(promotion);
+      saveDataToStorage();
+      renderPromotionTab();
+      closePromotionModal();
+    }
+
+    function deletePromotion(promoId) {
+      if (!confirm('Delete this promotion?')) return;
+      
+      promotions = promotions.filter(p => p.id !== promoId);
+      saveDataToStorage();
+      renderPromotionTab();
+    }
+
+    function openPromotionDetails(promoId) {
+      const promo = promotions.find(p => p.id === promoId);
+      if (!promo) return;
+      
+      document.getElementById('promo-detail-title').textContent = promo.title;
+      
+      const daysLeft = calculateDaysLeft(promo.expireDate);
+      let expiryText = '';
+      if (daysLeft < 0) {
+        expiryText = `\n\nExpired ${Math.abs(daysLeft)} days ago`;
+      } else if (daysLeft === 0) {
+        expiryText = '\n\nExpires today!';
+      } else {
+        expiryText = `\n\nExpires in ${daysLeft} days (${formatDate(promo.expireDate)})`;
+      }
+      
+      document.getElementById('promo-detail-content').textContent = (promo.details || 'No details provided.') + expiryText;
+      
+      const linkContainer = document.getElementById('promo-detail-link-container');
+      if (promo.link) {
+        linkContainer.innerHTML = `
+          <button type="button" class="btn promo-link-btn" onclick="window.open('${promo.link}', '_blank')">
+            Link 🔗
+          </button>
+        `;
+      } else {
+        linkContainer.innerHTML = '';
+      }
+      
+      document.getElementById('promotion-details-modal').classList.add('active');
+    }
+
+    function closePromotionModal() {
+      isEditingPromotion = false;
+      document.getElementById('promotion-modal').classList.remove('active');
+    }
+
+    function closePromotionDetailsModal() {
+      document.getElementById('promotion-details-modal').classList.remove('active');
+    }
+    
+    function handlePromotionInput() {
+      isEditingPromotion = true;
+      renderPromotionTab();
+    }
+    
+    function calculateDaysLeft(expireDate) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const expire = new Date(expireDate);
+      expire.setHours(0, 0, 0, 0);
+      const diffTime = expire - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays;
+    }
+
+    function renderPromotionTab() {
+      const container = document.getElementById('promotions-list');
+      
+      if (promotions.length === 0) {
+        container.innerHTML = '<div class="empty-state">No promotions yet. Add one to track your card offers!</div>';
+        return;
+      }
+      
+      container.innerHTML = promotions.map(promo => {
+        const preview = promo.details ? promo.details.substring(0, 50) + (promo.details.length > 50 ? '...' : '') : 'Tap to view details';
+        const daysLeft = calculateDaysLeft(promo.expireDate);
+        
+        let daysClass = 'active';
+        let daysText = daysLeft;
+        if (daysLeft < 0) {
+          daysClass = 'expired';
+          daysText = 'Expired';
+        } else if (daysLeft <= 7) {
+          daysClass = 'warning';
+        }
+        
+        const showDelete = isEditingPromotion ? 'show-delete' : '';
+        
+        return `
+          <div class="promo-card ${showDelete}" onclick="openPromotionDetails('${promo.id}')">
+            <button type="button" class="promo-delete" onclick="event.stopPropagation(); deletePromotion('${promo.id}')">×</button>
+            <div class="promo-card-content">
+              <div class="promo-title">${promo.title}</div>
+              <div class="promo-preview">${preview}</div>
+            </div>
+            <div class="promo-days-left ${daysClass}">
+              <div class="promo-days-number">${typeof daysText === 'number' ? daysText : daysText}</div>
+              <div class="promo-days-label">${typeof daysText === 'number' ? 'days left' : ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ===== RECORD TAB =====
+    
+    function renderRecordTab() {
+      const container = document.getElementById('records-list');
+      
+      if (cards.length === 0) {
+        container.innerHTML = '<div class="empty-state">No cards yet. Add a card first!</div>';
+        return;
+      }
+      
+      let html = '';
+      cards.forEach(card => {
+        const stats = calculateCardStats(card);
+        const cardTransactions = transactions.filter(t => {
+          if (t.cardId !== card.id) return false;
+          const txnDate = new Date(t.date);
+          return txnDate >= stats.periodStart && txnDate <= stats.periodEnd;
+        }).sort((a, b) => new Date(b.date) - new Date(a.date));
+        
+        if (cardTransactions.length === 0) return;
+        
+        html += `
+          <div class="record-group">
+            <div class="record-group-title">${card.name} - ${stats.spent.toFixed(2)} / ${card.limit.toFixed(2)}</div>
+            ${cardTransactions.map(txn => `
+              <div class="transaction-item">
+                <div class="transaction-info">
+                  <div>${txn.description}</div>
+                  <div class="transaction-date">${formatDate(txn.date)}</div>
+                </div>
+                <div class="transaction-amount">${txn.amount.toFixed(2)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      });
+      
+      container.innerHTML = html || '<div class="empty-state">No transactions in current periods.</div>';
+    }
+
+    // ===== CALCULATIONS =====
+    
+    function calculateCardStats(card) {
+      const now = new Date();
+      const periodDates = calculateCurrentPeriod(card, now);
+      
+      const periodTransactions = transactions.filter(t => {
+        if (t.cardId !== card.id) return false;
+        const txnDate = new Date(t.date);
+        return txnDate >= periodDates.start && txnDate <= periodDates.end;
+      });
+      
+      const spent = periodTransactions.reduce((sum, t) => sum + t.amount, 0);
+      const remaining = card.limit - spent;
+      
+      return {
+        spent,
+        remaining,
+        periodStart: periodDates.start,
+        periodEnd: periodDates.end
+      };
+    }
+
+    function calculateCurrentPeriod(card, referenceDate) {
+      const startDate = new Date(card.startDate);
+      
+      if (card.resetType === 'monthly') {
+        const resetDay = card.resetDay || 1;
+        let periodStart = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), resetDay);
+        
+        if (referenceDate < periodStart) {
+          periodStart.setMonth(periodStart.getMonth() - 1);
+        }
+        
+        const periodEnd = new Date(periodStart);
+        periodEnd.setMonth(periodEnd.getMonth() + 1);
+        periodEnd.setDate(periodEnd.getDate() - 1);
+        
+        return { start: periodStart, end: periodEnd };
+      } else {
+        // Seasonal (3 months)
+        const monthsDiff = (referenceDate.getFullYear() - startDate.getFullYear()) * 12 + 
+                          (referenceDate.getMonth() - startDate.getMonth());
+        const periodsElapsed = Math.floor(monthsDiff / 3);
+        
+        const periodStart = new Date(startDate);
+        periodStart.setMonth(startDate.getMonth() + (periodsElapsed * 3));
+        
+        const periodEnd = new Date(periodStart);
+        periodEnd.setMonth(periodEnd.getMonth() + 3);
+        periodEnd.setDate(periodEnd.getDate() - 1);
+        
+        return { start: periodStart, end: periodEnd };
+      }
+    }
+
+    // ===== STORAGE =====
+    
+    function saveDataToStorage() {
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.setItem('cardLimitTracker', JSON.stringify({
+            cards,
+            transactions,
+            promotions
+          }));
+        } catch (e) {
+          console.log('localStorage not available:', e);
+        }
+      }
+    }
+
+    function loadDataFromStorage() {
+      if (typeof localStorage !== 'undefined') {
+        try {
+          const data = localStorage.getItem('cardLimitTracker');
+          if (data) {
+            const parsed = JSON.parse(data);
+            cards = parsed.cards || [];
+            transactions = parsed.transactions || [];
+            promotions = parsed.promotions || [];
+          }
+        } catch (e) {
+          console.log('Failed to load from localStorage:', e);
+        }
+      }
+    }
+
+    // ===== UTILITIES =====
+    
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) return dateStr;
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatPeriod(start, end) {
+      return `${formatDate(start)} - ${formatDate(end)}`;
+    }
+
+    // Initialize on load
+    init();
+  </script>
+</body>
+</html>
